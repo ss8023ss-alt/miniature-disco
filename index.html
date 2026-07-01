@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>콘텐츠 성과 예측기</title>
+<meta name="description" content="신규 콘텐츠 발행 전 예상 CTR과 유사 콘텐츠를 분석하는 마케팅팀 성과 예측 도구">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hd">
+  <span class="hd-logo">콘텐츠 성과 예측기</span>
+  <span class="hd-sep"></span>
+  <span class="hd-sub">과거 성과 데이터 기반 · TF-IDF 유사도 분석</span>
+  <span class="hd-badge">마케팅팀 도구</span>
+</header>
+
+<div class="workspace">
+  <!-- ── 입력 패널 ── -->
+  <aside class="panel-in">
+    <div class="panel-hd">
+      <h2>콘텐츠 정보 입력</h2>
+      <p>발행 예정 콘텐츠 정보를 입력하면<br>과거 70건 데이터와 비교해 예측합니다.</p>
+    </div>
+
+    <div class="form-body">
+      <div class="field">
+        <label for="f-title">제목</label>
+        <input type="text" id="f-title" placeholder="예: 퇴근 후 5분 루틴으로 인생 바뀜" maxlength="80">
+        <div class="char-count" id="char-count">0자</div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="f-type">콘텐츠 유형</label>
+          <select id="f-type">
+            <option value="">선택</option>
+            <option value="숏폼">숏폼</option>
+            <option value="카드뉴스">카드뉴스</option>
+            <option value="블로그">블로그</option>
+            <option value="인포그래픽">인포그래픽</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-topic">주제 카테고리</label>
+          <select id="f-topic">
+            <option value="">선택</option>
+            <option value="생산성">생산성</option>
+            <option value="커리어">커리어</option>
+            <option value="트렌드">트렌드</option>
+            <option value="후기">후기</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="f-channel">발행 채널</label>
+          <select id="f-channel">
+            <option value="">선택</option>
+            <option value="유튜브">유튜브</option>
+            <option value="인스타그램">인스타그램</option>
+            <option value="블로그">블로그</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-hour">발행 시간</label>
+          <select id="f-hour">
+            <option value="">선택</option>
+            <option value="8">오전 8시</option>
+            <option value="12">정오 12시</option>
+            <option value="18">저녁 6시</option>
+            <option value="20">저녁 8시</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>이모지 포함 여부</label>
+        <div class="toggle-row">
+          <label class="toggle-wrap">
+            <input type="checkbox" id="f-emoji">
+            <span class="toggle-track"></span>
+          </label>
+          <span class="toggle-label" id="emoji-label">포함하지 않음</span>
+        </div>
+      </div>
+
+      <button class="btn-predict" id="btn-predict" onclick="runPredict()">성과 예측하기</button>
+
+      <!-- FAQ 버튼 -->
+      <button class="btn-faq" id="btn-faq" onclick="toggleFaq()" aria-expanded="false" aria-controls="faq-wrap">
+        <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+          <circle cx="7.5" cy="7.5" r="6.5" stroke="currentColor" stroke-width="1.2"/>
+          <path d="M7.5 5.5v.5M7.5 7.5v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        가장 많이 찾는 질문 모음 TOP 5
+        <svg class="chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+          <path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <!-- FAQ 아코디언 -->
+      <div class="faq-wrap" id="faq-wrap" role="region" aria-labelledby="btn-faq">
+        <nav class="faq-list">
+
+          <div class="faq-item">
+            <button class="faq-q" onclick="toggleQ(this)" aria-expanded="false">
+              <span class="faq-num">1</span>
+              이 콘텐츠의 예상 CTR은 어떻게 계산되나요?
+              <svg class="faq-q-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="faq-a" role="region">
+              <p class="faq-a-inner">신규 콘텐츠와 유사한 과거 콘텐츠 TOP3를 찾고, 해당 콘텐츠들의 실제 CTR 최솟값과 최댓값을 기준으로 예상 CTR 범위를 계산합니다.</p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-q" onclick="toggleQ(this)" aria-expanded="false">
+              <span class="faq-num">2</span>
+              유사 콘텐츠 TOP3는 어떤 기준으로 선정되나요?
+              <svg class="faq-q-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="faq-a" role="region">
+              <p class="faq-a-inner">제목, 콘텐츠 유형, 주제, 채널, 발행 시간대, 이모지 여부를 기준으로 TF-IDF와 코사인 유사도를 활용해 가장 유사한 콘텐츠 3개를 선정합니다.</p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-q" onclick="toggleQ(this)" aria-expanded="false">
+              <span class="faq-num">3</span>
+              제목을 어떻게 바꾸면 CTR을 높일 수 있나요?
+              <svg class="faq-q-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="faq-a" role="region">
+              <p class="faq-a-inner">제목은 가능하면 20자 내외로 압축하고, 숫자형·질문형·문제 해결형 문구를 활용하면 클릭률 개선에 도움이 됩니다.</p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-q" onclick="toggleQ(this)" aria-expanded="false">
+              <span class="faq-num">4</span>
+              발행 시간대는 성과에 얼마나 영향을 주나요?
+              <svg class="faq-q-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="faq-a" role="region">
+              <p class="faq-a-inner">과거 데이터 기준으로 저녁과 밤 시간대의 CTR이 상대적으로 높게 나타났습니다. 콘텐츠 유형과 채널에 따라 성과가 좋은 시간대로 조정하는 것이 좋습니다.</p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-q" onclick="toggleQ(this)" aria-expanded="false">
+              <span class="faq-num">5</span>
+              이 결과를 실제 콘텐츠 기획에 어떻게 활용하면 되나요?
+              <svg class="faq-q-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="faq-a" role="region">
+              <p class="faq-a-inner">예상 CTR 범위를 통해 발행 우선순위를 정하고, 제목·CTA·이모지·발행 시간대 등을 사전에 수정해 콘텐츠 성과를 높이는 데 활용할 수 있습니다.</p>
+            </div>
+          </div>
+
+        </nav>
+      </div>
+
+      <!-- 내가 찾았던 질문 -->
+      <div class="saved-section" id="saved-section">
+        <div class="saved-hd">
+          <span class="saved-hd-title">내가 찾았던 질문</span>
+          <button class="saved-clear-btn" id="saved-clear-btn" onclick="clearAllSaved()" hidden>전체 삭제</button>
+        </div>
+        <div id="saved-list"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── 결과 패널 ── -->
+  <main class="panel-out" id="panel-out">
+    <div class="empty-state" id="empty-state">
+      <div class="empty-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E3D62" stroke-width="1.5">
+          <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+        </svg>
+      </div>
+      <p>왼쪽에 콘텐츠 정보를 입력하고<br>성과 예측하기를 누르세요.</p>
+    </div>
+    <div id="results" style="display:none; display:flex; flex-direction:column; gap:20px;"></div>
+  </main>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
